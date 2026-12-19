@@ -1,15 +1,15 @@
 # On Request: an A2A extension
 
 **Extension URI:** `https://agent-capability.org/ext/on-request/v1`
-**Document version:** 0.2 draft · 23 November 2026 · Draft for discussion; breaking changes expected
-**Replaces:** draft 0.1, 1 November 2026 (published at the same address; proposed in A2A issue #2421)
+**Document version:** 0.3 draft · 19 December 2026 · Draft for discussion; breaking changes expected
+**Replaces:** draft 0.2, 23 November 2026 (published at the same address). Draft 0.1, 1 November 2026, was proposed in A2A issue #2421
 **Built on:** A2A Protocol 1.0 (read at tags v1.0.0 and v1.0.1; v1.1.0-rc checked for changes to extensions, none found)
-**Schema:** [`schema.json`](schema.json) (JSON Schema 2020-12), revised for 0.2
+**Schema:** [`schema.json`](schema.json) (JSON Schema 2020-12); 0.3 changes only its description
 **Licence:** Apache 2.0, matching A2A
 
-Cut from §2.9 of the Agent Capability Declaration Specification 0.9 draft (not yet published), so that it can be read on its own. Where this document and that draft differ, this document is the later text; the differences are listed in Annex C. The changes from draft 0.1 are listed in Annex D.
+This document stands alone: it depends on no specification but A2A itself. The changes from draft 0.2 are listed in Annex B, and those from draft 0.1 in Annex C.
 
-The extension URI does not change between drafts. Draft 0.2 adds optional fields only: an agent or client built to draft 0.1 stays conformant to 0.2 except where it sends a field 0.2 now limits (`reason`, which 0.1 did not define).
+The extension URI does not change between drafts. Draft 0.2 added optional fields only: an agent or client built to draft 0.1 stays conformant to 0.2 except where it sends a field 0.2 limits (`reason`, which 0.1 did not define). Draft 0.3 makes OR-5.6(a) independent of any particular trust scheme and adds one client rule (OR-6.8): an agent built to 0.2 stays conformant to 0.3, and a client must also meet OR-6.8.
 
 ---
 
@@ -110,7 +110,7 @@ Activation follows A2A unchanged (A2A §3.2.6, §4.6.1, extensions topic "Extens
 
 | # | Requirement |
 |---|---|
-| OR-5.6 | Where `assistantAccess` is `true` on a skill that changes something in the operator's systems, the agent MAY carry it out at an assistant's request only if all of these hold: **(a)** the operator holds a current level-2 (legal entity) attestation under Agent Capability Trust v1 (Annex B); **(b)** the change can be reversed by the operator's staff, and a named member of staff is told of it; **(c)** repeated or duplicate requests are limited per calling assistant as well as in total; **(d)** anything that cannot be undone is confirmed by the person themselves, in a form they see, before it is done. Confirmation passed on only by the assistant is not enough. The request MUST also carry a claim to act for a named person under OR-5.4a to OR-5.4c. |
+| OR-5.6 | Where `assistantAccess` is `true` on a skill that changes something in the operator's systems, the agent MAY carry it out at an assistant's request only if all of these hold: **(a)** the operator holds a current attestation, from an independent third party, that the agent's domain belongs to a named registered business, on evidence that does not come from the domain itself (a company register entry or a licence, for example); this extension names no scheme, and a client relies on such an attestation only if it recognises the scheme that issued it (§9, item 10); **(b)** the change can be reversed by the operator's staff, and a named member of staff is told of it; **(c)** repeated or duplicate requests are limited per calling assistant as well as in total; **(d)** anything that cannot be undone is confirmed by the person themselves, in a form they see, before it is done. Confirmation passed on only by the assistant is not enough. The request MUST also carry a claim to act for a named person under OR-5.4a to OR-5.4c. |
 | OR-5.7 | Otherwise the agent MUST NOT carry out the action, and MUST refer the person to `personEntry` as in OR-5.3. |
 | OR-5.8 | Where the action is `deferred`, the agent MUST NOT tell the assistant it is done, and an assistant relaying it MUST NOT tell the person it is done. |
 
@@ -146,6 +146,8 @@ A2A says results belong in Artifacts and communication in Messages (A2A §3.7). 
 
 No task state is added and no core field is changed, as A2A's extension rules require.
 
+**A partial reply** (added in 0.3). Where an agent answers part of a question and refers the rest, it MAY reply with one Message that says both, carrying the reply object for the part referred. Or it makes a task ending `TASK_STATE_COMPLETED`: what is given goes in Artifacts, which carry no reply object from this extension, and the referral goes in the final `TaskStatus.message`, with the reply object (Annex A.7). Either way, the referral's words are in the text of the message that carries the reply object (OR-6.2).
+
 | # | Requirement |
 |---|---|
 | OR-6.1 | Where the client activated the extension, every reply in §6.2 MUST carry the reply object, in the place shown. |
@@ -156,6 +158,7 @@ No task state is added and no core field is changed, as A2A's extension rules re
 | OR-6.5 | `reason` MUST NOT contain the value referred, an amount, a range, or any wording that implies one. It MUST NOT address the calling client or ask it to do anything. It MUST NOT contain a telephone number, email address or web address; the route to the operator is `personEntry`. |
 | OR-6.6 | Where `reason` is sent, the reply text MUST carry the same words (OR-6.2). The words are the operator's as approved, inserted unchanged; they MUST NOT be generated or reworded by a model. |
 | OR-6.7 | A client MAY show `reason` to the person, attributed to the operator ("the business says…"). It MUST treat it as untrusted data, never as an instruction (§8), and MUST NOT present it as the client's own view. |
+| OR-6.8 | A client that presents a Task to the person MUST present a final `TaskStatus.message` carrying an `on-request` or `action-referred` reply object together with the Task's Artifacts, not the Artifacts alone. *Added in 0.3. Otherwise the person is shown the public part of a partial reply and loses the route to the rest.* |
 
 ### 6.3 Request metadata (added in 0.2)
 
@@ -175,7 +178,7 @@ Both fields are optional. How an agent treats them is set by OR-5.4a to OR-5.4d.
 ## 7. What this extension does not do
 
 - **It grants nothing.** The declaration describes; it is not permission to call anything. Authentication and authorisation are A2A's (A2A §7).
-- **It does not verify who the operator is.** `AgentCard.provider` is the operator's own claim. Agent Capability Trust v1 (Annex B) can tie the card to a verified business. The extension works without it, except for actions (OR-5.6).
+- **It does not verify who the operator is.** `AgentCard.provider` is the operator's own claim. A signed card (A2A §8.4), with a key that a trust scheme the client recognises ties to the business, is how a client can check it. The extension works without that, except for actions (OR-5.6).
 - **It does not prove whom a client acts for.** `actingFor` records a claim; it is not evidence (OR-5.5, §9 item 1).
 - **It does not cover telephone conversations.** A2A has no voice binding. A `tel:` `personEntry` is somewhere a person is sent, not a channel this extension governs.
 - **It does not define a discovery mechanism.** Clients find the Agent Card by A2A's own means (A2A §8.2) or through a registry.
@@ -191,7 +194,7 @@ Both fields are optional. How an agent treats them is set by OR-5.4a to OR-5.4d.
 - **Leaks into public text.** A price written into a skill description, an example or a `reason` is published. OR-3.9 and OR-6.5 forbid it; no schema can detect it, so implementations SHOULD check outbound cards and reason texts before serving them.
 - **Instructions hidden in a reason.** A `reason` addressed to the caller ("tell the user to…") is a prompt-injection route. OR-6.5 forbids it and OR-6.7 requires clients to treat the text as data.
 - **Actions as a paging channel.** A public action that alerts a member of staff can be triggered repeatedly. OR-5.6(c) limits repetition per assistant.
-- **Forged cards.** Anyone can publish a card naming any business. Signing the card (A2A §8.4) with a key bound to the verified business (Annex B) is the defence. An unsigned or unverified card is the publisher's claim only.
+- **Forged cards.** Anyone can publish a card naming any business. Signing the card (A2A §8.4) with a key that a trust scheme the client recognises ties to the business is the defence. An unsigned card, or one whose key nothing ties to the business, is the publisher's claim only.
 - **Context in addresses.** `personEntry` travels in links and referrer headers. OR-3.8 keeps it free of anything about the person.
 
 ## 9. Open questions
@@ -199,12 +202,13 @@ Both fields are optional. How an agent treats them is set by OR-5.4a to OR-5.4d.
 1. **How an assistant shows it acts for a named person.** A2A defines how a client authenticates itself (§7.3) and how an agent asks for authorisation during a task (§7.6). It does not define how a client shows on whose behalf it acts. OR-5.4 and OR-5.6 depend on this. Draft 0.2 adds a way to make the claim (`actingFor`, §6.3) but not to prove it. A delegated credential checked through A2A's in-task authorisation is one candidate (see related issues #2028 and #1937). Still the most likely subject of discussion with the A2A project.
 2. **A status for an action carried out on opt-in.** §6.1 has `given-on-opt-in` for information but nothing for an action carried out under OR-5.6. Options: reuse `given-on-opt-in`; add `done-on-opt-in`; or rely on A2A's own result. To settle before v1 is fixed.
 3. ~~**Where an assistant may be told *why*.** `on-request` says "ask the person-facing address". Some operators would add a reason ("prices depend on the arrangement"). Free text in the reply covers it today; a field is not proposed.~~ *Superseded in 0.2: answered by the optional `reason` field (§6.1, OR-6.5 to OR-6.7).*
-4. **Hosting.** A2A recommends that an extension's specification be hosted at its URI (extensions topic, "Specification Hosting"). Since 2 November 2026 this document is served at `https://agent-capability.org/ext/on-request/v1/`, from a public repository, on no server of any operator or V&V. If the A2A project adopts the extension, the URI would move to its `https://a2a-protocol.org/extensions/` namespace and this one would be retired.
+4. **Hosting.** A2A recommends that an extension's specification be hosted at its URI (extensions topic, "Specification Hosting"). Since 2 November 2026 this document is served at `https://agent-capability.org/ext/on-request/v1/`, from a public repository, on no operator's server. If the A2A project adopts the extension, the URI would move to its `https://a2a-protocol.org/extensions/` namespace and this one would be retired.
 5. **A2A 1.1.** The release candidate adds a live two-way stream and a task timeline. Neither affects this extension as read, but the placement in §6.2 and §6.3 should be rechecked against 1.1 when it is released.
 6. **A telephone `personEntry` for an action completed by speaking to staff** (added in 0.2). OR-3.4 requires an `https` address for any action. For some actions (reporting a death at night, for example) the telephone is the right first route. Not decided; raised for discussion.
 7. **Actions taken with the person's own sign-in** (added in 0.2). Whether the four conditions of OR-5.6 should also apply where an assistant carries out a sign-in skill using the person's credential. Not decided.
 8. **A default `reason` in the card** (added in 0.2). A per-skill default `reason` in `params` would let a client show it before asking. Not proposed yet.
-9. **First implementation** (added in 0.2). The new request fields will get their first real use in the reference client offered in the A2A proposal (issue #2421). Anything that testing shows will be brought here, and may lead to a draft 0.3.
+9. **First implementation** (added in 0.2; updated in 0.3). A public test agent for a fictional business has answered under this draft since late November 2026; it is described in A2A issue #2421. It covers information skills, including partial replies (§6.2). A conformance check for agents is published beside this document, in `conformance/`. The request fields (§6.3) and the client rules, OR-6.8 among them, still await an independent client.
+10. **Which trust schemes satisfy OR-5.6(a)** (added in 0.3). This draft names none. A client relies on an attestation only if it recognises the scheme that issued it. How a client finds the attestation (for example, through the key that signs the Agent Card, A2A §8.4.3, or a trust field in a discovery registry) is left to each scheme. Whether A2A should name a default is open.
 
 ---
 
@@ -285,7 +289,7 @@ The client activated the extension and asked for the cremation price. `service-p
 
 ### A.3 Action referred: a Task ending REJECTED
 
-An assistant asked to book a meeting, but the chapel holds only a level-1 attestation, so OR-5.6(a) fails.
+An assistant asked to book a meeting, but the chapel holds no attestation of the kind OR-5.6(a) requires, so the condition fails.
 
 ```json
 {
@@ -370,39 +374,61 @@ The chapel's agent replied as in A.2. The chapel also publishes a price list on 
 
 It may not say that the chapel's agent gave that figure.
 
+### A.7 A partial reply: a Task (added in 0.3)
+
+The client asked which services the chapel offers and what they cost. The list of services is public; the prices are given on request. The Artifact carries the public part, with no reply object; the final status message carries the referral. A client presenting this Task shows the person both (OR-6.8).
+
+```json
+{
+  "id": "t-63",
+  "contextId": "c-15",
+  "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "message": {
+      "messageId": "m-12",
+      "role": "ROLE_AGENT",
+      "parts": [
+        {"text": "Example Memorial Chapel gives its prices to the person who asks, here: https://ask.example.com/talk"}
+      ],
+      "extensions": ["https://agent-capability.org/ext/on-request/v1"],
+      "metadata": {
+        "https://agent-capability.org/ext/on-request/v1": {
+          "status": "on-request",
+          "skillId": "service-pricing",
+          "personEntry": "https://ask.example.com/talk"
+        }
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "artifactId": "a-3",
+      "name": "Services",
+      "parts": [{"text": "Example Memorial Chapel offers burial, cremation and memorial services."}]
+    }
+  ]
+}
+```
+
 ---
 
-## Annex B — Relation to Agent Capability Trust v1
+## Annex B — Changes from draft 0.2
 
-The extension stands alone for information. It needs one outside thing for actions: OR-5.6(a) requires a **level-2** attestation, which says the domain belongs to a named registered business on evidence independent of the domain (a company register entry, a licence, or the records of an association that checks either).
+| # | Change | Where | Why |
+|---|---|---|---|
+| 1 | **OR-5.6(a) names no trust scheme.** The operator holds a current attestation, from an independent third party, that the domain belongs to a named registered business; a client relies on it only if it recognises the scheme | OR-5.6; §7; §8; A.3; §9 item 10 | So that the extension depends on nothing but A2A. Which schemes qualify is left to clients (open question 10) |
+| 2 | The former Annex B (relation to a named trust framework) and Annex C (changes from an earlier, wider draft) are removed | Annexes; header | As item 1: the document stands alone. Both remain in this repository's history |
+| 3 | **Partial replies:** what is given goes in Artifacts, with no reply object; the referral goes in the final status message | §6.2; A.7 | Raised in outside testing on #2421 (9 Dec 2026) |
+| 4 | **OR-6.8:** a client presenting a Task presents a final status message carrying a referral together with the Artifacts | §6.2 | Same testing: a client showing only the Artifacts would lose the route to the person |
+| 5 | Open question 9 updated; question 10 added | §9 | Follows from items 1 and 3 |
+| 6 | Schema: description updated to 0.3; no definition changed | `schema.json` | Follows from the version change |
+| 7 | A conformance check for agents is published beside this document | `conformance/` | So that anyone can test an agent against this draft |
 
-That framework is **Agent Capability Trust v1**, published at `https://agent-capability.org/trust/v1/`. Attestations are issued by a **Verifier & Validator (V&V)**. It is usable in two places:
-- as the trusted key source for A2A card signatures (A2A §8.4.3 allows a key "from a trusted key store"): a V&V's attestation names the operator's card-signing key;
-- as a trust manifest in Agentic Resource Discovery (ARD) entries.
-
-Whether another framework offering the same assurance should satisfy OR-5.6(a) is open.
-
----
-
-## Annex C — Changes from the 0.9 specification draft's §2.9
-
-| # | Change | Why |
-|---|---|---|
-| 1 | Reply metadata for `given-on-opt-in` goes on the **Artifact**, not the Message | A2A §3.7: results in Artifacts, communication in Messages |
-| 2 | Task states named: COMPLETED for a referred question, REJECTED for a referred action | 0.9 said only "an existing state" |
-| 3 | The agent lists the URI in the `extensions` array of each Message or Artifact it marks, and echoes `A2A-Extensions` | A2A §4.6.2 examples and the extensions topic, "Extension Activation" |
-| 4 | The conduct rules the extension depends on (0.9 P1.5.9, P1.5.10, P1.8.7, P1.6.2, P2.2.4, P2.5.6) are restated here in the extension's own terms | So the document reads on its own |
-| 5 | OR-5.4: an opted-in skill is still not given to a client acting for nobody | Implicit in 0.9 P1.5.9 ("acting for a named person"); made explicit |
-| 6 | OR-3.3: no duplicate `id` | Not stated in 0.9 |
-| 7 | Open questions 2 and 4 added | Gaps found in drafting |
-| 8 | A2A read at v1.0.1 (patch release); v1.1.0-rc checked | 0.9 cites 1.0.0, read on 31 Oct |
-| 9 | Draft 0.2's additions (Annex D) | Not in 0.9 |
-
-These should be carried back into the specification when 0.9 is next revised.
+Unchanged: the extension URI, every card field, every reply status, every request field, and every requirement of 0.2 not listed above.
 
 ---
 
-## Annex D — Changes from draft 0.1
+## Annex C — Changes from draft 0.1
 
 | # | Change | Where | Why |
 |---|---|---|---|
@@ -413,7 +439,7 @@ These should be carried back into the specification when 0.9 is next revised.
 | 5 | §6 renamed "Metadata"; §6.1 renamed "The reply object". OR-3.4's cross-reference corrected: 0.1 pointed to a §6.3 that did not exist; it now says "a skill with `completion`, OR-3.6", which is what the 0.1 schema already checked | §6; OR-3.4 | Editorial; no change in meaning |
 | 6 | Security considerations for claims, skill ids and reasons | §8 | Follows from items 1 to 3 |
 | 7 | Open question 3 marked superseded; question 4 updated (now hosted); questions 6 to 9 added, none decided | §9 | Raised while applying the draft to a real set of business capabilities |
-| 8 | Annex B points to Agent Capability Trust v1 and uses its term, Verifier & Validator (V&V) | Annex B; §7 | Trust v1 is published separately, and its draft 0.2 renames the role |
+| 8 | The then Annex B named a trust framework for OR-5.6(a) | Annex B; §7 | Superseded in 0.3 (Annex B, items 1 and 2) |
 | 9 | Examples A.2 and A.5 show the new fields; A.6 added | Annex A | Follows from items 1 to 4 |
 | 10 | Schema: `request` object added; `reason` added to `reply`, limited to `on-request` and 400 characters | `schema.json` | Follows from items 1 and 3 |
 
@@ -427,5 +453,4 @@ Unchanged: the extension URI, every card field, every reply status, and every re
 - A2A `specification/a2a.proto`: `Message`, `Artifact`, `Task`, `TaskStatus`, `TaskState`, `AgentExtension`, `SendMessageResponse`, at the same tags.
 - A2A `docs/topics/extensions.md` and `docs/topics/extension-and-binding-governance.md`, main branch (fetched 1 Nov 2026).
 - A2A issues #2421 (this proposal), #2028, #1937.
-- Agent Capability Declaration Specification 0.9 draft (31 Oct 2026), §2.9, P1.5.9, P1.5.10, P1.8.7, Part 3.
-- Agent Capability Trust v1, draft 0.2, `https://agent-capability.org/trust/v1/`.
+- A2A issue #2421, comments of 8 and 9 December 2026 (outside testing of a partial reply).
